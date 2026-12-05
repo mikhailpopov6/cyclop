@@ -27,14 +27,25 @@ final class Translator: ObservableObject {
         var attempt: Int
     }
 
-    @Published var input = ""
+    @Published var input = "" {
+        didSet {
+            guard input != oldValue else { return }
+            activeRequest = nil
+            output = ""
+            failure = nil
+            needsDownload = false
+            isWorking = !trimmed.isEmpty
+        }
+    }
     @Published private(set) var output = ""
     @Published private(set) var failure: String?
     /// The failure is a missing language pack, which is a thing the user can
     /// go and fix — so the pane offers the button that takes them there.
     @Published private(set) var needsDownload = false
+    @Published private(set) var isWorking = false
 
-    private var attempt = 0
+    @Published private var attempt = 0
+    private var activeRequest: Request?
 
     var request: Request { Request(text: input, attempt: attempt) }
     var trimmed: String { input.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -53,6 +64,10 @@ final class Translator: ObservableObject {
     }
 
     func retry() {
+        activeRequest = nil
+        failure = nil
+        needsDownload = false
+        isWorking = !trimmed.isEmpty
         attempt += 1
     }
 
@@ -60,6 +75,8 @@ final class Translator: ObservableObject {
         output = ""
         failure = nil
         needsDownload = false
+        isWorking = false
+        activeRequest = nil
     }
 
     func reset() {
@@ -67,37 +84,54 @@ final class Translator: ObservableObject {
         clear()
     }
 
-    func run(_ session: sending TranslationSession) async {
-        let text = trimmed
-        guard !text.isEmpty else { clear(); return }
-        guard let source = session.sourceLanguage, let target = session.targetLanguage else { return }
-
-        // No language pack ships installed. `prepareTranslation()` is what asks
-        // for one, but it blocks until its system prompt is answered — and that
-        // prompt has nowhere to appear over a borderless panel of an app that
-        // never activates, so it would hang forever. Check instead, and send
-        // the user to the one place that can actually install it.
-        let status = await LanguageAvailability().status(from: source, to: target)
+    /// Check before creating the SwiftUI translation task: macOS may defer the
+    /// task itself until its language assets exist. A failed preflight must not
+    /// silently wait behind a system prompt hidden by the notch panel.
+    func prepare(
+        _ requested: Request,
+        check: (Route) async -> LanguageAvailability.Status = { route in
+            await LanguageAvailability().status(from: route.source, to: route.target)
+        }
+    ) async -> Route? {
+        let text = requested.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty, requested == request else { return nil }
+        let route = Self.route(for: text)
+        let status = await check(route)
+        guard !Task.isCancelled, requested == request else { return nil }
         guard status == .installed else {
             output = ""
+            activeRequest = nil
+            isWorking = false
             needsDownload = status == .supported
             failure = needsDownload
-                ? localized("The %@ → %@ language pack is not installed.", Self.name(source), Self.name(target))
+                ? localized("The %@ → %@ language pack is not installed.", Self.name(route.source), Self.name(route.target))
                 : localized("macOS does not translate this pair of languages.")
-            return
+            return nil
         }
+        failure = nil
+        needsDownload = false
+        activeRequest = requested
+        return route
+    }
+
+    func run(_ session: sending TranslationSession) async {
+        guard let requested = activeRequest, requested == request else { return }
+        let route = Self.route(for: requested.text)
+        guard session.sourceLanguage == route.source, session.targetLanguage == route.target else { return }
 
         do {
-            let response = try await session.translate(text)
-            guard !Task.isCancelled else { return }
+            let response = try await session.translate(requested.text.trimmingCharacters(in: .whitespacesAndNewlines))
+            guard !Task.isCancelled, requested == request, activeRequest == requested else { return }
             output = response.targetText
             failure = nil
             needsDownload = false
+            isWorking = false
         } catch {
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, requested == request, activeRequest == requested else { return }
             output = ""
             needsDownload = false
             failure = error.localizedDescription
+            isWorking = false
         }
     }
 

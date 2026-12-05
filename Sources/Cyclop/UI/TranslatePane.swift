@@ -141,6 +141,11 @@ struct TranslatePane: View {
                     .frame(maxWidth: .infinity, alignment: .topLeading)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        } else if translator.isWorking {
+            Text(localized("Translating…"))
+                .font(.system(size: 11))
+                .foregroundStyle(Theme.tertiary)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         } else {
             // Nothing while it works. The translation lands in a fraction of a
             // second, so a status would be a word that flashes up and leaves —
@@ -209,6 +214,7 @@ struct TranslatePane: View {
     // MARK: - Scheduling
 
     private func schedule() async {
+        let requested = translator.request
         let text = translator.trimmed
         guard !text.isEmpty else {
             configuration = nil
@@ -220,7 +226,12 @@ struct TranslatePane: View {
         try? await Task.sleep(for: .milliseconds(320))
         guard !Task.isCancelled else { return }
 
-        let route = Translator.route(for: text)
+        // Check the pack before asking SwiftUI for a translation session: the
+        // session callback may otherwise wait for assets without displaying a
+        // message in the notch. An old preflight cannot reset a newer request.
+        let route = await translator.prepare(requested)
+        guard !Task.isCancelled, requested == translator.request else { return }
+        guard let route else { configuration = nil; return }
         if var current = configuration, current.source == route.source, current.target == route.target {
             // Same pair, different text. The modifier only re-runs when the
             // configuration changes, and invalidating is how one says "again".
