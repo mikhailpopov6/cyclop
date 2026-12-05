@@ -12,7 +12,8 @@ let package = Package(
         .executableTarget(
             name: "Cyclop",
             path: "Sources/Cyclop",
-            swiftSettings: [.swiftLanguageMode(.v6)]
+            swiftSettings: [.swiftLanguageMode(.v6)],
+            linkerSettings: [.linkedLibrary("sqlite3")]
         ),
         // Только чистые сторы — разбор файла, дедупликация, порядок. Панель
         // сюда не входит и не должна: вырез, наведение и раскладка рельса

@@ -114,6 +114,10 @@ struct NotchContentView: View {
             counter(vm.shelf.items.count)
         case .clipboard:
             counter(vm.clipboard.items.count)
+        case .screenshots:
+            counter(vm.screenshotGallery.items.count)
+        case .wispr:
+            EmptyView()
         case .snippets:
             counter(vm.snippets.items.count)
         case .calendar:
@@ -191,6 +195,10 @@ struct NotchContentView: View {
             ShelfPane(shelf: vm.shelf, isTargeted: panel.isDropTargeted)
         case .clipboard:
             ClipboardPane(clipboard: vm.clipboard, privacy: vm.privacy)
+        case .screenshots:
+            ScreenshotsPane(gallery: vm.screenshotGallery, watcher: vm.screenshotFolder)
+        case .wispr:
+            WisprPane(privacy: vm.privacy)
         case .calendar:
             CalendarPane(calendar: vm.calendar, privacy: vm.privacy)
         case .snippets:

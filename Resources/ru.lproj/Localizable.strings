@@ -140,3 +140,11 @@
 "Keyboard and trackpad are locked" = "Клавиатура и трекпад заблокированы";
 "Hold Esc or − for %d s" = "Держи Esc или − %d с";
 "Unlocks by itself in %d s" = "Само снимется через %d с";
+"Choose the folder where macOS saves screenshots." = "Выберите папку, куда macOS сохраняет скриншоты.";
+"Choose Folder" = "Выбрать папку";
+"Can't read the screenshots folder. Choose it again." = "Не удалось прочитать папку. Выберите её ещё раз.";
+"No screenshots found in this folder." = "В этой папке скриншоты не найдены.";
+"Click to copy · Drag to another app" = "Нажмите, чтобы скопировать · Перетащите в приложение";
+"Couldn't read Wispr Flow history." = "Не удалось прочитать историю Wispr Flow.";
+"No dictations yet." = "Пока нет диктовок.";
+"Refresh" = "Обновить";

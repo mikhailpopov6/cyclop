@@ -16,6 +16,8 @@ import UniformTypeIdentifiers
 final class ScreenshotFolderWatcher {
     /// A new screenshot file, ready to go on the shelf.
     var onImage: ((URL) -> Void)?
+    /// A listing change (including removal or rename), for the screenshot gallery.
+    var onFolderChange: (() -> Void)?
 
     private let enabledKey = "screenshotFolderWatch.enabled"
     private let pathKey = "screenshotFolderWatch.path"
@@ -108,7 +110,10 @@ final class ScreenshotFolderWatcher {
         // каждом вызове. С фоновой очередью проверка не прошла бы, и процесс
         // снимался бы на первом же изменении папки. Менять `queue` без
         // `@Sendable` на обоих обработчиках нельзя.
-        source.setEventHandler { [weak self] in self?.scan(folder) }
+        source.setEventHandler { [weak self] in
+            self?.scan(folder)
+            self?.onFolderChange?()
+        }
         source.setCancelHandler { close(fd) }
         source.resume()
         self.source = source

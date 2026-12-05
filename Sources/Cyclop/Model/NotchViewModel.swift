@@ -4,7 +4,7 @@ import Combine
 @MainActor
 final class NotchViewModel: ObservableObject {
     enum Tab: String, CaseIterable, Identifiable {
-        case media, shelf, clipboard, snippets, calendar, translate, currency, notes, teleprompter, utilities, settings
+        case media, shelf, clipboard, screenshots, wispr, snippets, calendar, translate, currency, notes, teleprompter, utilities, settings
         var id: String { rawValue }
 
         var symbol: String {
@@ -12,6 +12,8 @@ final class NotchViewModel: ObservableObject {
             case .media: return "music.note"
             case .shelf: return "tray.full.fill"
             case .clipboard: return "list.clipboard.fill"
+            case .screenshots: return "camera.viewfinder"
+            case .wispr: return "waveform"
             case .snippets: return "pin.fill"
             case .calendar: return "calendar"
             case .translate: return "translate"
@@ -28,6 +30,8 @@ final class NotchViewModel: ObservableObject {
             case .media: return localized("Music")
             case .shelf: return localized("Shelf")
             case .clipboard: return localized("Clipboard")
+            case .screenshots: return localized("Screenshots")
+            case .wispr: return "Wispr Flow"
             case .snippets: return localized("Snippets")
             case .calendar: return localized("Calendar")
             case .translate: return localized("Translate")
@@ -73,7 +77,7 @@ final class NotchViewModel: ObservableObject {
         /// calendar, so it sits last, furthest from the tabs people actually
         /// rest on.
         static let leftRail: [Tab] = [.media, .shelf, .clipboard, .snippets, .calendar, .translate]
-        static let rightRail: [Tab] = [.notes, .currency, .teleprompter, .utilities, .settings]
+        static let rightRail: [Tab] = [.screenshots, .wispr, .notes, .currency, .teleprompter, .utilities, .settings]
     }
 
     /// What every screen's panel adds up to, kept by `NotchController`: this
@@ -145,13 +149,13 @@ final class NotchViewModel: ObservableObject {
             // it never prompts on its own.
             calendar.start()
             if isPanelActive { calendar.setActive(true) }
-        case .shelf:
+        case .shelf, .screenshots:
             // Off until the user grants a folder through `requestAccess`;
             // this only re-arms a watch already approved on a previous launch.
             screenshotFolder.resumeIfEnabled()
         case .currency:
             currencies.start()
-        case .snippets, .translate, .notes, .teleprompter, .utilities, .settings:
+        case .wispr, .snippets, .translate, .notes, .teleprompter, .utilities, .settings:
             break
         }
     }
@@ -161,12 +165,15 @@ final class NotchViewModel: ObservableObject {
         case .media: media.stop()
         case .clipboard: clipboard.stop()
         case .calendar: calendar.stop()
-        case .shelf: screenshotFolder.stop()
+        case .shelf:
+            if !isVisible(.screenshots) { screenshotFolder.stop() }
+        case .screenshots:
+            if !isVisible(.shelf) { screenshotFolder.stop() }
         case .currency: currencies.stop()
         // Taking the tab off the rail with the screen still covered would
         // leave the tap installed and no way back to it.
         case .utilities: keyboardLock.unlock()
-        case .snippets, .translate, .notes, .teleprompter, .settings: break
+        case .wispr, .snippets, .translate, .notes, .teleprompter, .settings: break
         }
     }
 
@@ -208,6 +215,9 @@ final class NotchViewModel: ObservableObject {
             // prompt. It is asked here, with the shelf on screen, rather than
             // at launch with nothing to explain it.
             if tab == .shelf { shelf.refreshFromDisk() }
+            if tab == .screenshots, screenshotFolder.isEnabled {
+                screenshotGallery.refresh(folder: screenshotFolder.folderPath.map { URL(fileURLWithPath: $0, isDirectory: true) })
+            }
             // Rates update on a timer already; opening the tab asks once more
             // so a stale cache from the last few hours does not sit there.
             if tab == .currency { currencies.refreshIfNeeded() }
@@ -239,6 +249,7 @@ final class NotchViewModel: ObservableObject {
     let shelf: ShelfStore
     let clipboard: ClipboardStore
     let screenshotFolder: ScreenshotFolderWatcher
+    let screenshotGallery: ScreenshotGallery
     let calendar: CalendarStore
     let translator: Translator
     let currencies: CurrencyStore
@@ -259,6 +270,7 @@ final class NotchViewModel: ObservableObject {
         self.shelf = ShelfStore()
         self.clipboard = ClipboardStore()
         self.screenshotFolder = ScreenshotFolderWatcher()
+        self.screenshotGallery = ScreenshotGallery()
         self.calendar = CalendarStore()
         self.translator = Translator()
         self.currencies = CurrencyStore()
@@ -290,6 +302,7 @@ final class NotchViewModel: ObservableObject {
             media.objectWillChange,
             shelf.objectWillChange,
             clipboard.objectWillChange,
+            screenshotGallery.objectWillChange,
             calendar.objectWillChange,
         ] {
             child
@@ -331,7 +344,17 @@ final class NotchViewModel: ObservableObject {
         // confirmation that the shot actually landed.
         screenshotFolder.onImage = { [weak self] url in
             guard let self else { return }
-            self.receivedScreenshot(at: url)
+            self.shelf.add([url])
+            if self.tab == .screenshots {
+                self.screenshotGallery.refresh(folder: self.screenshotFolder.folderPath.map { URL(fileURLWithPath: $0, isDirectory: true) })
+            } else if !self.isTyping, self.isVisible(.shelf) {
+                self.tab = .shelf
+            }
+        }
+
+        screenshotFolder.onFolderChange = { [weak self] in
+            guard let self, self.tab == .screenshots, self.screenshotFolder.isEnabled else { return }
+            self.screenshotGallery.refresh(folder: self.screenshotFolder.folderPath.map { URL(fileURLWithPath: $0, isDirectory: true) })
         }
 
         // The background of every tab that is on the rail, and of no other.
@@ -344,6 +367,7 @@ final class NotchViewModel: ObservableObject {
     func stop() {
         started = false
         for target in Tab.allCases { stopBackground(of: target) }
+        screenshotFolder.stop()
         // Whatever was typed makes it to disk even when quitting mid-thought.
         notes.flush()
     }
