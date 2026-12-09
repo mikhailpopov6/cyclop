@@ -18,6 +18,7 @@ struct SettingsPane: View {
     @State private var allDisplays = NotchGeometry.showsOnAllDisplays
     @State private var fullSizeNotch = NotchGeometry.drawsFullSizeNotch
     @State private var openDelay = ConfigStore.shared.openDelay
+    @State private var closeDelay = ConfigStore.shared.closeDelay
     @State private var watchScreenshotFolder = false
     @State private var screenshotUsage: (files: Int, bytes: Int64) = (0, 0)
 
@@ -39,6 +40,7 @@ struct SettingsPane: View {
                         isOn: menuBarIconVisibleBinding
                     )
                     openDelayRow
+                    closeDelayRow
                 }
 
                 // The rail is for what gets a glance between other things.
@@ -139,6 +141,7 @@ struct SettingsPane: View {
             fullSizeNotch = NotchGeometry.drawsFullSizeNotch
             // `config.json` is meant to be edited by hand too.
             openDelay = ConfigStore.shared.openDelay
+            closeDelay = ConfigStore.shared.closeDelay
             watchScreenshotFolder = screenshots.isEnabled
             refreshUsage()
         }
@@ -233,6 +236,16 @@ struct SettingsPane: View {
         )
     }
 
+    private var closeDelayBinding: Binding<Double> {
+        Binding(
+            get: { closeDelay },
+            set: { seconds in
+                closeDelay = seconds
+                ConfigStore.shared.closeDelay = seconds
+            }
+        )
+    }
+
     /// Turning off is instant. Turning on goes through the Open panel first —
     /// `requestAccess` is itself the consent, so the switch only follows what
     /// actually happened once the panel closes, not the click that opened it.
@@ -302,23 +315,32 @@ struct SettingsPane: View {
     /// moving it and reaching for the notch, not by picking from a list.
     /// From 50 ms, the old wait, up to well past any overshoot.
     private var openDelayRow: some View {
+        delayRow(title: localized("Open Delay"), value: openDelayBinding, range: ConfigStore.openDelayRange)
+    }
+
+    private var closeDelayRow: some View {
+        delayRow(title: localized("Close Delay"), value: closeDelayBinding, range: ConfigStore.closeDelayRange)
+    }
+
+    private func delayRow(title: String, value: Binding<Double>, range: ClosedRange<Double>) -> some View {
         HStack(spacing: 8) {
             Image(systemName: "timer")
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(Theme.secondary)
                 .frame(width: 16)
-            Text(localized("Open Delay"))
+            Text(title)
                 .font(.system(size: 11.5, weight: .medium))
                 .foregroundStyle(.white)
             Spacer(minLength: 8)
-            Slider(value: openDelayBinding, in: ConfigStore.openDelayRange, step: 0.05)
+            Slider(value: value, in: range, step: 0.05)
+                .accessibilityLabel(Text(title))
                 .controlSize(.mini)
                 .tint(.white.opacity(0.7))
                 .frame(width: 96)
-            Text(localized("%d ms", Int((openDelay * 1000).rounded())))
+            Text(localized("%d ms", Int((value.wrappedValue * 1000).rounded())))
                 .font(.system(size: 11, weight: .medium, design: .monospaced))
                 .foregroundStyle(Theme.secondary)
-                .frame(width: 44, alignment: .trailing)
+                .frame(width: 58, alignment: .trailing)
         }
         .padding(.horizontal, 8)
         .frame(height: 26)

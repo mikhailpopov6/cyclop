@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cyclop — free open-source notch app for MacBook</title>
-<meta name="description" content="Turn the MacBook notch into a panel: media controls, file shelf, clipboard history, snippets, calendar and offline translation. Native SwiftUI, zero dependencies, no permissions. Free, MIT.">
+<meta name="description" content="Turn the MacBook notch into a panel: media controls, file shelf, clipboard history, snippets, calendar and online translation. Native SwiftUI, zero dependencies, no permissions. Free, MIT.">
 <link rel="canonical" href="https://akalikbergenov.github.io/cyclop/">
 <link rel="alternate" hreflang="en" href="https://akalikbergenov.github.io/cyclop/">
 <link rel="alternate" hreflang="ru" href="https://akalikbergenov.github.io/cyclop/ru/">
@@ -13,7 +13,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Cyclop">
 <meta property="og:title" content="Cyclop — free open-source notch app for MacBook">
-<meta property="og:description" content="The MacBook notch as a working tool: player, file shelf, clipboard, snippets, calendar and offline translation. Native, 2.1 MB, no dependencies, no permissions.">
+<meta property="og:description" content="The MacBook notch as a working tool: player, file shelf, clipboard, snippets, calendar and online translation. Native, 2.1 MB, no dependencies, no permissions.">
 <meta property="og:url" content="https://akalikbergenov.github.io/cyclop/">
 <meta property="og:image" content="https://akalikbergenov.github.io/cyclop/panel.png">
 <meta property="og:image:width" content="1400">
@@ -38,7 +38,7 @@
       "applicationCategory": "UtilitiesApplication",
       "applicationSubCategory": "Menu bar utility",
       "operatingSystem": "macOS 15 or newer",
-      "description": "A macOS utility that turns the MacBook notch into a panel with media controls, a file shelf, clipboard history, snippets, a calendar and offline translation. Native SwiftUI and AppKit, no third-party dependencies.",
+      "description": "A macOS utility that turns the MacBook notch into a panel with media controls, a file shelf, clipboard history, snippets, a calendar and online translation. Native SwiftUI and AppKit, no third-party dependencies.",
       "url": "https://akalikbergenov.github.io/cyclop/",
       "downloadUrl": "https://github.com/akalikbergenov/cyclop/releases/latest",
       "installUrl": "https://github.com/akalikbergenov/cyclop/releases/latest",
@@ -55,7 +55,7 @@
         "Clipboard history",
         "Snippets",
         "Next meeting with a one-click join for Zoom, Meet and Teams",
-        "Offline translation between English and Russian",
+        "Online translation with automatic or manual language choice",
         "Teleprompter that scrolls a script under the camera",
         "Scratch notes"
       ],
@@ -93,7 +93,7 @@
         {
           "@type": "Question",
           "name": "Does Cyclop send anything over the network?",
-          "acceptedAnswer": { "@type": "Answer", "text": "No telemetry and no analytics. Everything stays on the machine. The only outgoing request is an optional lookup of album artwork for Spotify tracks." }
+          "acceptedAnswer": { "@type": "Answer", "text": "No telemetry or analytics. Translation sends text to Google; currency rates and optional Spotify artwork are fetched online." }
         },
         {
           "@type": "Question",
@@ -186,7 +186,7 @@ footer a{color:var(--dim)}
   <h1>The MacBook notch as a working tool</h1>
   <p class="tagline">Cyclop is a free, open-source notch app for macOS. Invisible at rest; on hover it
   unfolds into a panel with a player, a file shelf, clipboard history, snippets, your next meeting
-  and an offline translator.</p>
+  and an online translator.</p>
   <div class="cta">
     <a class="btn" href="https://github.com/akalikbergenov/cyclop/releases/latest">Download for macOS</a>
     <a class="btn ghost" href="https://github.com/akalikbergenov/cyclop">Source on GitHub</a>
@@ -231,8 +231,8 @@ with no permissions and nothing configured in the browser.</figcaption>
       and a button that joins the call — Zoom, Meet, Teams and others. Meetings that overlap each
       get their own join button.</p></div>
     <div class="tab"><h3>Translate</h3><p>Type on the left, the translation appears on the right —
-      offline, using macOS's own translation, with no service and no account. English to Russian
-      and back; the direction is taken from the script the text is written in.</p></div>
+      online via Google Translate. Russian goes to English, other detected languages to Russian;
+      languages can also be chosen or swapped manually.</p></div>
     <div class="tab"><h3>Teleprompter</h3><p>A script that scrolls under the camera at a speed you
       set. The notch is the one place on the screen a teleprompter belongs: the eyes stay on the
       lens instead of travelling to a window below it.</p></div>
@@ -255,10 +255,9 @@ with no permissions and nothing configured in the browser.</figcaption>
       dialog appears on an explicit button press rather than at launch.</td></tr>
     <tr><th>Any media source</th><td>Now Playing is read from macOS itself, so a video in a browser
       tab works exactly like a music player — no browser extension, no per-app connector.</td></tr>
-    <tr><th>Offline translation</th><td>Translation runs on the device through macOS's own
-      framework. No API key, no account, nothing leaves the machine.</td></tr>
-    <tr><th>Nothing collected</th><td>No telemetry, no analytics, no crash reporting. The single
-      outgoing request in the whole app is an optional artwork lookup for Spotify tracks.</td></tr>
+    <tr><th>Online translation</th><td>Entered text is sent to Google Translate over HTTPS.
+      Its unofficial interface may change or become unavailable.</td></tr>
+    <tr><th>Nothing collected</th><td>No telemetry, no analytics, no crash reporting. Translation sends text to Google; currency rates and optional Spotify artwork are also fetched online.</td></tr>
     <tr><th>Actually small</th><td>2.1 MB on disk, around 40 MB of memory, 0.0 % CPU while the panel
       is closed.</td></tr>
   </table>
@@ -305,9 +304,8 @@ cd cyclop &amp;&amp; ./Scripts/bundle.sh release</code></pre>
     browser tab — YouTube included. Nothing has to be installed in the browser.</p></details>
 
   <details><summary>Does it send anything anywhere?</summary>
-    <p>No telemetry and no analytics of any kind. The only outgoing request in the whole app is an
-    optional lookup of album artwork for Spotify tracks, and everything else — clipboard, files,
-    notes, snippets, scripts — stays on the machine.</p></details>
+    <p>No telemetry or analytics. Translation sends entered text to Google; currency rates and
+    optional Spotify artwork are also fetched online. Clipboard, files, notes and snippets stay on the machine.</p></details>
 
   <details><summary>Why does macOS say the app cannot be verified?</summary>
     <p>Because the disk image is ad-hoc signed, without an Apple Developer ID, and is not notarised.

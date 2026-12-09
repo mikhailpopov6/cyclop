@@ -29,8 +29,8 @@ final class PointerWatcher {
     /// check rather than handed over once: it is a setting, and moving it has
     /// to reach panels that are already standing, not only the next rebuild.
     var openDelay: () -> TimeInterval = { 0.2 }
-    /// Short enough to feel immediate.
-    var closeDelay: TimeInterval = 0.05
+    /// Leave a brief grace period for the pointer to return to the panel.
+    var closeDelay: () -> TimeInterval = { 0.35 }
 
     /// Band along the top of the screen that switches sampling to full rate.
     /// The pointer has to cross it to reach the notch, so the fast rate is
@@ -152,7 +152,7 @@ final class PointerWatcher {
                 awaitingSince = Date()
                 return
             }
-            guard Date().timeIntervalSince(start) >= closeDelay else { return }
+            guard Date().timeIntervalSince(start) >= closeDelay() else { return }
             awaitingSince = nil
             onChange?(false)
             return
@@ -166,7 +166,7 @@ final class PointerWatcher {
             awaitingSince = Date()
             return
         }
-        guard Date().timeIntervalSince(start) >= (inside ? openDelay() : closeDelay) else { return }
+        guard Date().timeIntervalSince(start) >= (inside ? openDelay() : closeDelay()) else { return }
         awaitingSince = nil
         isInside = inside
         onChange?(inside)

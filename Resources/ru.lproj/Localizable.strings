@@ -20,6 +20,7 @@
 "Launch at Login" = "Запускать при входе";
 "Show Menu Bar Icon" = "Показывать иконку в меню-баре";
 "Open Delay" = "Задержка открытия";
+"Close Delay" = "Задержка закрытия";
 "%d ms" = "%d мс";
 "Show in Panel" = "Показывать в панели";
 "Displays" = "Дисплеи";
@@ -149,3 +150,11 @@
 "No dictations yet." = "Пока нет диктовок.";
 "Refresh" = "Обновить";
 "Translating…" = "Перевожу…";
+
+"Swap languages" = "Поменять языки местами";
+"Auto" = "Авто";
+"Detect language automatically" = "Определять язык автоматически";
+"Search language" = "Найти язык";
+"No languages match" = "Языки не найдены";
+"Google Translate · online" = "Google Переводчик · онлайн";
+"Online translation failed. Check your internet connection and try again." = "Не удалось перевести. Проверьте интернет и попробуйте снова.";

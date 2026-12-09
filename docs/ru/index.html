@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cyclop — приложение для чёлки MacBook, бесплатно и с открытым кодом</title>
-<meta name="description" content="Чёлка MacBook как рабочий инструмент: плеер, полка для файлов, буфер обмена, заготовки, календарь и офлайн-перевод. Нативно на SwiftUI, без зависимостей и без разрешений. Бесплатно, MIT.">
+<meta name="description" content="Чёлка MacBook как рабочий инструмент: плеер, полка для файлов, буфер обмена, заготовки, календарь и онлайн-перевод. Нативно на SwiftUI, без зависимостей и без разрешений. Бесплатно, MIT.">
 <link rel="canonical" href="https://akalikbergenov.github.io/cyclop/ru/">
 <link rel="alternate" hreflang="en" href="https://akalikbergenov.github.io/cyclop/">
 <link rel="alternate" hreflang="ru" href="https://akalikbergenov.github.io/cyclop/ru/">
@@ -13,7 +13,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Cyclop">
 <meta property="og:title" content="Cyclop — приложение для чёлки MacBook">
-<meta property="og:description" content="Чёлка MacBook как рабочий инструмент: плеер, полка, буфер обмена, календарь и офлайн-перевод. Нативно, 2,1 МБ, без зависимостей и разрешений.">
+<meta property="og:description" content="Чёлка MacBook как рабочий инструмент: плеер, полка, буфер обмена, календарь и онлайн-перевод. Нативно, 2,1 МБ, без зависимостей и разрешений.">
 <meta property="og:url" content="https://akalikbergenov.github.io/cyclop/ru/">
 <meta property="og:image" content="https://akalikbergenov.github.io/cyclop/panel.png">
 <meta property="og:image:width" content="1400">
@@ -22,7 +22,7 @@
 <meta property="og:locale:alternate" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Cyclop — приложение для чёлки MacBook">
-<meta name="twitter:description" content="Плеер, полка, буфер обмена, календарь и офлайн-перевод прямо в чёлке. Бесплатно, открытый код.">
+<meta name="twitter:description" content="Плеер, полка, буфер обмена, календарь и онлайн-перевод прямо в чёлке. Бесплатно, открытый код.">
 <meta name="twitter:image" content="https://akalikbergenov.github.io/cyclop/panel.png">
 
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23111'/><rect x='26' y='18' width='48' height='16' rx='7' fill='%23fff'/><circle cx='50' cy='62' r='13' fill='%23fff'/></svg>">
@@ -130,7 +130,7 @@ footer a{color:var(--dim)}
   <h1>Чёлка MacBook как рабочий инструмент</h1>
   <p class="tagline">Cyclop — бесплатное приложение для чёлки с открытым кодом. В покое его не видно;
   при наведении оно раскрывается в панель с плеером, полкой для файлов, историей буфера обмена,
-  заготовками, ближайшей встречей и офлайн-переводчиком.</p>
+  заготовками, ближайшей встречей и онлайн-переводчиком.</p>
   <div class="cta">
     <a class="btn" href="https://github.com/akalikbergenov/cyclop/releases/latest">Скачать для macOS</a>
     <a class="btn ghost" href="https://github.com/akalikbergenov/cyclop">Исходники на GitHub</a>
@@ -173,9 +173,8 @@ footer a{color:var(--dim)}
     <div class="tab"><h3>Календарь</h3><p>Ближайшая встреча на неделю вперёд, отсчёт до начала и
       кнопка подключения — Zoom, Meet, Teams и другие. У пересекающихся встреч своя кнопка
       у каждой.</p></div>
-    <div class="tab"><h3>Перевод</h3><p>Слева набираете, справа появляется перевод — офлайн,
-      средствами самой macOS, без сервиса и аккаунта. Английский в русский и обратно; направление
-      берётся из того, какими буквами написан текст.</p></div>
+    <div class="tab"><h3>Перевод</h3><p>Слева набираете, справа появляется перевод через Google. Русский переводится на английский,
+      другие языки — на русский; языки также можно выбрать или поменять местами.</p></div>
     <div class="tab"><h3>Телесуфлёр</h3><p>Сценарий ползёт под камерой со скоростью, которую вы
       задаёте. Чёлка — единственное место на экране, которому телесуфлёр подходит: глаза остаются
       на объективе, а не уходят в окно ниже.</p></div>
@@ -197,11 +196,10 @@ footer a{color:var(--dim)}
       диалог показывается по явному нажатию кнопки, а не при запуске.</td></tr>
     <tr><th>Любой источник звука</th><td>Now Playing читается из самой macOS, поэтому ролик во
       вкладке работает так же, как плеер, — без расширений и коннекторов под каждое приложение.</td></tr>
-    <tr><th>Перевод офлайн</th><td>Перевод считается на устройстве, средствами macOS. Без ключа,
-      без аккаунта, ничего не уходит с машины.</td></tr>
+    <tr><th>Онлайн-перевод</th><td>Введённый текст отправляется в Google по HTTPS.
+      Неофициальный интерфейс сервиса может измениться или перестать работать.</td></tr>
     <tr><th>Ничего не собирается</th><td>Ни телеметрии, ни аналитики, ни отчётов о сбоях.
-      Единственный исходящий запрос во всём приложении — необязательный поиск обложки для трека
-      из Spotify.</td></tr>
+      Текст перевода отправляется в Google; курсы валют и обложки Spotify тоже загружаются по сети.</td></tr>
     <tr><th>Правда маленькое</th><td>2,1 МБ на диске, около 40 МБ памяти, 0,0 % процессора, пока
       панель закрыта.</td></tr>
   </table>
@@ -242,8 +240,8 @@ cd cyclop &amp;&amp; ./Scripts/bundle.sh release</code></pre>
     <p>Любыми, которые видит сама macOS. Apple Music и Spotify работают, ролик во вкладке браузера
     тоже, включая YouTube. В браузер ничего ставить не нужно.</p></details>
   <details><summary>Что-нибудь уходит в сеть?</summary>
-    <p>Ни телеметрии, ни аналитики. Единственный исходящий запрос — необязательный поиск обложки
-    для трека из Spotify. Буфер, файлы, заметки, заготовки и сценарии остаются на машине.</p></details>
+    <p>Ни телеметрии, ни аналитики. Текст перевода отправляется в Google; курсы валют и
+    необязательные обложки Spotify загружаются по сети. Буфер, файлы и заметки остаются на машине.</p></details>
   <details><summary>Почему macOS пишет, что приложение не проверено?</summary>
     <p>Потому что образ подписан ad-hoc, без Apple Developer ID, и не нотаризован. Достаточно
     разрешить один раз в Системных настройках. Исходники открыты, если удобнее собрать самому.</p></details>

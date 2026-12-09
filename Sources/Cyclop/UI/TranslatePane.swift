@@ -1,38 +1,33 @@
 import SwiftUI
 import Translation
 
-/// Two columns, the way every translator is laid out: source on the left,
-/// result on the right. The left one sits on a surface — that is the whole
-/// signal that it can be typed into, since a caret only shows up once there
-/// is something in it.
+/// Text and language controls use the same layout as the currency converter.
 struct TranslatePane: View {
     @ObservedObject var translator: Translator
-    /// Whether the panel holds the keyboard. Drops to false when the user
-    /// clicks into another app, and the field follows it — the caret has to
-    /// stop blinking here when it has genuinely gone elsewhere.
     @Binding var wantsKeyboard: Bool
 
-    @FocusState private var focused: Bool
-    @State private var configuration: TranslationSession.Configuration?
-    /// Measured once, off the layout path. See `body`.
-    @State private var paneSize: CGSize = .zero
+    private enum Field { case source, search }
+    private enum PickerSide { case source, target }
 
-    /// Largest first. Four rungs, far enough apart that a change is always a
-    /// deliberate-looking drop rather than a wobble.
+    @FocusState private var focused: Field?
+    @State private var picking: PickerSide?
+    @State private var query = ""
+    @State private var paneSize: CGSize = .zero
+    @State private var languages: [Locale.Language] = [
+        "ar", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko",
+        "nl", "pl", "pt", "ru", "th", "tr", "uk", "vi", "zh-Hans", "zh-Hant"
+    ].map { Locale.Language(identifier: $0) }
+
     private let ladder: [CGFloat] = [27, 20, 15, 11]
 
     var body: some View {
-        let font = fontSize(in: paneSize)
-        HStack(alignment: .top, spacing: 10) {
-            source(font)
-            result(font)
+        Group {
+            if let picking {
+                picker(for: picking)
+            } else {
+                translatorColumns(fontSize(in: paneSize))
+            }
         }
-        // Measured from a background layer rather than by wrapping the content
-        // in a GeometryReader. Wrapped, the type size depends on a measurement
-        // that depends on the very text being sized, so every wrap onto a new
-        // line costs a second layout pass — which is exactly the hitch one sees
-        // at the moment a line breaks. The panel never changes size, so this
-        // reads once and then stays put.
         .background(
             GeometryReader { proxy in
                 Color.clear
@@ -41,75 +36,231 @@ struct TranslatePane: View {
             }
         )
         .padding(.top, 2)
-        // One task for both the text and the retry counter: a keystroke
-        // cancels the pending sleep, so only a pause actually translates.
         .task(id: translator.request) { await schedule() }
-        .translationTask(configuration) { session in
-            await translator.run(session)
+        .task {
+            let available = await Self.supportedLanguages()
+            if !available.isEmpty {
+                languages = available.sorted { Translator.name($0).localizedStandardCompare(Translator.name($1)) == .orderedAscending }
+            }
         }
-        .onAppear { focused = wantsKeyboard }
-        .onChange(of: wantsKeyboard) { _, wants in focused = wants }
+        .onAppear { if wantsKeyboard { focused = .source } }
+        .onChange(of: wantsKeyboard) { _, wants in
+            focused = wants ? (picking == nil ? .source : .search) : nil
+        }
     }
 
-    // MARK: - Left
-
-    private func source(_ font: CGFloat) -> some View {
-        column(Translator.name(translator.route.source)) {
-            if !translator.input.isEmpty {
-                Button { translator.reset() } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(Theme.secondary)
-                }
-                .buttonStyle(.plain)
-                .pointerStyle(.default)
-            }
-        } content: {
-            // A `TextField(axis: .vertical)` grows to fit its text, and growing
-            // means reporting a new intrinsic size, which invalidates layout
-            // all the way to the root of the panel — once per wrapped line,
-            // which is precisely when the hitch showed. An editor takes the
-            // rectangle it is given and re-wraps inside it, so a new line
-            // costs nothing outside its own bounds.
-            TextEditor(text: $translator.input)
-                .textEditorStyle(.plain)
-                .scrollContentBackground(.hidden)
-                .scrollIndicators(.hidden)
-                .font(.system(size: font))
-                .foregroundStyle(.white)
-                // Grey rather than the system accent: the caret has to say
-                // where typing lands without being the brightest thing in a
-                // panel that is mostly dark and mostly still.
-                .tint(Theme.secondary)
-                .focused($focused)
-                // The editor insets its text by a few points of its own; pull
-                // that back so the first character lines up with the title.
-                .padding(.leading, -5)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .contentShape(Rectangle())
-                .onKeyPress(.escape) {
-                    translator.reset()
-                    return .handled
-                }
-        }
-        .padding(10)
-        .background(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(Theme.surface)
-        )
+    private var menuLanguages: [Locale.Language] {
+        var seen = Set<String>()
+        return (languages + [translator.displayedSource, translator.displayedTarget])
+            .filter { seen.insert($0.minimalIdentifier).inserted }
+            .sorted { Translator.name($0).localizedStandardCompare(Translator.name($1)) == .orderedAscending }
     }
 
-    // MARK: - Right
+    nonisolated private static func supportedLanguages() async -> [Locale.Language] {
+        await LanguageAvailability().supportedLanguages
+    }
 
-    private func result(_ font: CGFloat) -> some View {
-        column(Translator.name(translator.route.target)) {
-            if !translator.output.isEmpty {
-                CopyButton { translator.copyOutput() }
+    private func translatorColumns(_ font: CGFloat) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            VStack(alignment: .leading, spacing: 6) {
+                languageButton(translator.displayedSource, side: .source)
+                ZStack(alignment: .topTrailing) {
+                    TextEditor(text: $translator.input)
+                        .textEditorStyle(.plain)
+                        .scrollContentBackground(.hidden)
+                        .scrollIndicators(.hidden)
+                        .font(.system(size: font))
+                        .foregroundStyle(.white)
+                        .tint(Theme.secondary)
+                        .focused($focused, equals: .source)
+                        .padding(.leading, -5)
+                        .padding(.trailing, translator.input.isEmpty ? 0 : 20)
+                        .padding(10)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                        .onKeyPress(.escape) {
+                            translator.reset()
+                            return .handled
+                        }
+                    if !translator.input.isEmpty {
+                        Button { translator.reset() } label: {
+                            Image(systemName: "xmark")
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundStyle(Theme.secondary)
+                        }
+                        .buttonStyle(.plain)
+                        .pointerStyle(.default)
+                        .padding(9)
+                    }
+                }
+                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.surface))
             }
-        } content: {
-            outcome(font)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+
+            Button { translator.swapLanguages() } label: {
+                Image(systemName: "arrow.left.arrow.right")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Theme.secondary)
+                    .frame(width: 28, height: 28)
+                    .background(Circle().fill(Theme.surface))
+            }
+            .buttonStyle(.plain)
+            .pointerStyle(.default)
+            .padding(.top, 28)
+            .help(localized("Swap languages"))
+            .accessibilityLabel(localized("Swap languages"))
+
+            VStack(alignment: .leading, spacing: 6) {
+                languageButton(translator.displayedTarget, side: .target)
+                ZStack(alignment: .topTrailing) {
+                    outcome(font)
+                        .padding(.trailing, translator.output.isEmpty ? 0 : 20)
+                        .padding(10)
+                        .padding(.bottom, 14)
+                        .overlay(alignment: .bottomTrailing) {
+                            Text(localized("Google Translate · online"))
+                                .font(.system(size: 9))
+                                .foregroundStyle(Theme.tertiary)
+                                .padding(8)
+                        }
+                    if !translator.output.isEmpty {
+                        CopyButton { translator.copyOutput() }
+                            .padding(9)
+                    }
+                }
+                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.surface))
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .padding(10)
+    }
+
+    private func languageButton(_ language: Locale.Language, side: PickerSide) -> some View {
+        Button {
+            query = ""
+            picking = side
+            if wantsKeyboard { focused = .search }
+        } label: {
+            HStack(spacing: 6) {
+                Text(side == .source && translator.automaticallyDetectsLanguage
+                     ? localized("Auto").uppercased() : Translator.code(language))
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.white)
+                Text(Translator.name(language))
+                    .font(.system(size: 10))
+                    .foregroundStyle(Theme.tertiary)
+                    .lineLimit(1)
+                Spacer(minLength: 2)
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 8, weight: .bold))
+                    .foregroundStyle(Theme.tertiary)
+            }
+            .padding(.horizontal, 8)
+            .frame(height: 22)
+            .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Theme.surface))
+        }
+        .buttonStyle(.plain)
+        .pointerStyle(.default)
+    }
+
+    private func picker(for side: PickerSide) -> some View {
+        let selected = side == .source ? translator.displayedSource : translator.displayedTarget
+        let matches = menuLanguages.filter {
+            query.isEmpty || Translator.name($0).localizedCaseInsensitiveContains(query)
+                || $0.minimalIdentifier.localizedCaseInsensitiveContains(query)
+        }
+        let showAuto = side == .source && (query.isEmpty || localized("Detect language automatically").localizedCaseInsensitiveContains(query))
+
+        return VStack(spacing: 6) {
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(Theme.tertiary)
+                TextField(localized("Search language"), text: $query)
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.white)
+                    .tint(Theme.secondary)
+                    .focused($focused, equals: .search)
+                    .onKeyPress(.escape) {
+                        if query.isEmpty { closePicker() } else { query = "" }
+                        return .handled
+                    }
+                if !query.isEmpty {
+                    Button { query = "" } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 9, weight: .semibold))
+                            .foregroundStyle(Theme.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .pointerStyle(.default)
+                }
+                Button(localized("Done")) { closePicker() }
+                    .buttonStyle(.plain)
+                    .pointerStyle(.default)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(.white)
+            }
+            .padding(.horizontal, 9)
+            .frame(height: 24)
+            .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Theme.surface))
+
+            if matches.isEmpty && !showAuto {
+                Text(localized("No languages match"))
+                    .font(.system(size: 11))
+                    .foregroundStyle(Theme.secondary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    .padding(.top, 8)
+            } else {
+                ScrollView(showsIndicators: false) {
+                    LazyVStack(alignment: .leading, spacing: 2) {
+                        if showAuto {
+                            pickerRow(code: localized("Auto").uppercased(), name: localized("Detect language automatically"), selected: translator.automaticallyDetectsLanguage) {
+                                translator.useAutomaticLanguage()
+                                closePicker()
+                            }
+                        }
+                        ForEach(matches, id: \.minimalIdentifier) { language in
+                            pickerRow(code: Translator.code(language), name: Translator.name(language), selected: language == selected && (side != .source || !translator.automaticallyDetectsLanguage)) {
+                                if side == .source { translator.selectSource(language) } else { translator.selectTarget(language) }
+                                closePicker()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .onAppear { if wantsKeyboard { focused = .search } }
+    }
+
+    private func pickerRow(code: String, name: String, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Text(code)
+                    .font(.system(size: 11, weight: .semibold).monospaced())
+                    .foregroundStyle(.white)
+                    .frame(width: 44, alignment: .leading)
+                Text(name)
+                    .font(.system(size: 11))
+                    .foregroundStyle(Theme.secondary)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+                if selected {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(.white)
+                }
+            }
+            .padding(.horizontal, 8)
+            .frame(height: 26)
+            .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(selected ? Theme.surfaceHover : Color.clear))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func closePicker() {
+        picking = nil
+        query = ""
+        if wantsKeyboard { focused = .source }
     }
 
     @ViewBuilder
@@ -120,16 +271,11 @@ struct TranslatePane: View {
                     .font(.system(size: 11))
                     .foregroundStyle(Theme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: 10) {
-                    if translator.needsDownload {
-                        Button("Translation Languages…") { Translator.openLanguageSettings() }
-                    }
-                    Button("Retry") { translator.retry() }
-                }
-                .buttonStyle(.plain)
-                .pointerStyle(.default)
-                .font(.system(size: 10, weight: .medium))
-                .foregroundStyle(.white)
+                Button("Retry") { translator.retry() }
+                    .buttonStyle(.plain)
+                    .pointerStyle(.default)
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(.white)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         } else if !translator.output.isEmpty {
@@ -147,98 +293,27 @@ struct TranslatePane: View {
                 .foregroundStyle(Theme.tertiary)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         } else {
-            // Nothing while it works. The translation lands in a fraction of a
-            // second, so a status would be a word that flashes up and leaves —
-            // more movement in the column than the result it announces.
             Color.clear
         }
     }
 
-    // MARK: - Type size
-    //
-    // A word should read like a headline and a paragraph has to fit, so the
-    // size has to move — but it moves in steps, not continuously. Sizing the
-    // type to the exact text length means every keystroke re-breaks every line
-    // for a fraction of a point nobody asked for, and that reads as the text
-    // shaking rather than as anything smooth. One decisive drop, rarely, is
-    // both calmer to look at and easier to trust.
-
-    /// What the text actually gets to occupy inside one column: half the pane
-    /// minus the gap, minus the padding, minus the title row above it.
-    private func textArea(in size: CGSize) -> CGSize {
-        CGSize(
-            width: max(40, (size.width - 10) / 2 - 20),
-            height: max(40, size.height - 40)
-        )
-    }
-
-    /// The largest rung the text still fits on. Both columns share it, computed
-    /// from whichever side is longer — sides set at different scales stop
-    /// looking like a pair.
     private func fontSize(in size: CGSize) -> CGFloat {
         let count = CGFloat(max(translator.trimmed.count, translator.output.count))
-        // Before the first measurement lands there is nothing to fit type to,
-        // and the pane is empty anyway.
         guard count > 0, size.width > 0, size.height > 0 else { return ladder[0] }
-        // A glyph runs about half its point size wide and 1.3 of it tall with
-        // leading, so roughly `area / (0.76 · s²)` characters fit at size `s`.
-        // The 0.95 keeps the last line from being the one that overflows.
-        let area = textArea(in: size)
-        let usable = area.width * area.height * 0.95
+        let width = max(40, (size.width - 44) / 2 - 20)
+        let height = max(40, size.height - 54)
+        let usable = width * height * 0.95
         return ladder.first { count <= usable / (0.76 * $0 * $0) } ?? ladder[ladder.count - 1]
     }
 
-    // MARK: - Shared
-
-    private func column<Accessory: View, Content: View>(
-        _ title: String,
-        @ViewBuilder accessory: () -> Accessory,
-        @ViewBuilder content: () -> Content
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                Text(title.uppercased())
-                    .font(.system(size: 9, weight: .semibold))
-                    .tracking(0.8)
-                    .foregroundStyle(Theme.tertiary)
-                Spacer(minLength: 4)
-                accessory()
-            }
-            .frame(height: 14)
-
-            content()
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    }
-
-    // MARK: - Scheduling
-
     private func schedule() async {
         let requested = translator.request
-        let text = translator.trimmed
-        guard !text.isEmpty else {
-            configuration = nil
+        guard !translator.trimmed.isEmpty else {
             translator.clear()
             return
         }
-        // Wait out the typing: a word is a handful of keystrokes, and a session
-        // per letter would be both wasteful and visibly jumpy.
         try? await Task.sleep(for: .milliseconds(320))
         guard !Task.isCancelled else { return }
-
-        // Check the pack before asking SwiftUI for a translation session: the
-        // session callback may otherwise wait for assets without displaying a
-        // message in the notch. An old preflight cannot reset a newer request.
-        let route = await translator.prepare(requested)
-        guard !Task.isCancelled, requested == translator.request else { return }
-        guard let route else { configuration = nil; return }
-        if var current = configuration, current.source == route.source, current.target == route.target {
-            // Same pair, different text. The modifier only re-runs when the
-            // configuration changes, and invalidating is how one says "again".
-            current.invalidate()
-            configuration = current
-        } else {
-            configuration = TranslationSession.Configuration(source: route.source, target: route.target)
-        }
+        await translator.translate(requested)
     }
 }

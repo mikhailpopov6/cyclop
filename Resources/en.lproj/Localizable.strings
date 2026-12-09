@@ -21,6 +21,7 @@
 "Launch at Login" = "Launch at Login";
 "Show Menu Bar Icon" = "Show Menu Bar Icon";
 "Open Delay" = "Open Delay";
+"Close Delay" = "Close Delay";
 "%d ms" = "%d ms";
 "Show in Panel" = "Show in Panel";
 "Displays" = "Displays";
@@ -141,3 +142,11 @@
 "Keyboard and trackpad are locked" = "Keyboard and trackpad are locked";
 "Hold Esc or − for %d s" = "Hold Esc or − for %d s";
 "Unlocks by itself in %d s" = "Unlocks by itself in %d s";
+
+"Swap languages" = "Swap languages";
+"Auto" = "Auto";
+"Detect language automatically" = "Detect language automatically";
+"Search language" = "Search language";
+"No languages match" = "No languages match";
+"Google Translate · online" = "Google Translate · online";
+"Online translation failed. Check your internet connection and try again." = "Online translation failed. Check your internet connection and try again.";

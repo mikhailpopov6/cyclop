@@ -2,7 +2,7 @@
 
 > A free, open-source macOS utility that turns the MacBook notch into a panel:
 > media controls, a file shelf, clipboard history, snippets, the next meeting,
-> offline translation, a teleprompter and scratch notes. Native SwiftUI and
+> online translation via Google, a teleprompter and scratch notes. Native SwiftUI and
 > AppKit, no third-party dependencies, MIT licence.
 
 Cyclop is invisible at rest. Moving the pointer to the notch unfolds a panel
@@ -18,8 +18,8 @@ downwards; moving it away folds the panel back.
   by an explicit button press rather than at launch. No Automation, no
   Accessibility, no Screen Recording. A file placed on the shelf from Downloads,
   Documents or the Desktop is asked about separately, when the shelf is opened
-- Network: no telemetry and no analytics. The only outgoing request is an
-  optional album-artwork lookup for Spotify tracks
+- Network: no telemetry or analytics. Translation sends entered text to Google;
+  currency rates and optional Spotify album artwork are also fetched online
 - Source: https://github.com/akalikbergenov/cyclop
 - Author: Adil Kalikbergenov
 
@@ -32,7 +32,7 @@ downwards; moving it away folds the panel back.
 - Snippets — a hand-kept list stored as plain JSON
 - Calendar — the next meeting a week ahead with a one-click join for Zoom, Meet
   and Teams; overlapping meetings each get their own join button
-- Translate — offline, on-device, between English and Russian
+- Translate — online via Google; automatic direction or manual language choice
 - Teleprompter — a script scrolling under the camera at an adjustable speed
 - Notes — scratch space
 

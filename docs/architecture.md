@@ -193,21 +193,13 @@ here and removed: it added a second way to close the panel that had to be
 remembered separately, and a panel that sometimes disobeys the pointer is worse
 than one that always obeys it.
 
-**Translation.** `Translation.framework`, entirely offline. Both languages are
-named explicitly: Cyrillic goes out to English, everything else comes in to
-Russian. The direction is decided by script rather than by language
-identification — a single word is far too short to identify reliably, and
-"привет" is regularly detected as Bulgarian. Leaving the source language to the
-framework is not an option either: its identifier is a separate asset that is
-equally not installed, so auto-detection fails with `unableToIdentifyLanguage`,
-and the `translate` that follows never returns at all.
-
-Language packs are not preinstalled in macOS. `prepareTranslation()` is what asks
-the system for one, but it shows a window of its own and blocks until answered —
-and there is nowhere to show it above the borderless panel of an app that is
-never active. So the pair is checked through `LanguageAvailability` first, and if
-the pack is missing the panel says so and offers a button into System Settings →
-General → Language & Region → "Translation Languages…".
+**Translation.** Text is sent to Google Translate over HTTPS after a short
+pause in typing, using an unofficial interface that may change or become
+unavailable. Automatic mode detects the source language and translates Russian
+to English and other languages to Russian. Both languages can also be chosen
+manually or swapped. The request identity includes the text, direction and mode,
+so an old response cannot overwrite a newer input or selection. The language
+picker uses the system list with a fallback while that list is unavailable.
 
 **Notch geometry.** The width is `screen.frame.width` minus
 `auxiliaryTopLeftArea` and `auxiliaryTopRightArea`, the height comes from

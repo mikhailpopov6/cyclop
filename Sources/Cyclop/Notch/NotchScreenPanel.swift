@@ -158,6 +158,7 @@ final class NotchScreenPanel {
         // came to open the panel stays; one that overshot is usually turning
         // back well within 200 ms — the default, adjustable in Settings.
         pointer.openDelay = { ConfigStore.shared.openDelay }
+        pointer.closeDelay = { ConfigStore.shared.closeDelay }
         pointer.isDragging = { [weak root] in root?.isReceivingDrag ?? false }
         pointer.isPanelOpen = { [weak state] in state?.isOpen ?? false }
         pointer.onChange = { [weak self] inside in
@@ -331,12 +332,11 @@ final class NotchScreenPanel {
     private func scheduleCollapseIfPointerAway() {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
             guard let self else { return }
-            // Resync either way. A pointer that is still on the panel has to be
-            // recorded as inside, or hover tracking stays convinced it left and
-            // the panel hangs open until the notch is touched again.
+            // A pointer still on the panel has to be recorded as inside.
+            // When it is away, the watcher closes the panel after the user's
+            // configured delay instead of this fallback cutting the wait short.
             let away = !geometry.hoverRect(for: state.openBodySize).contains(NSEvent.mouseLocation)
-            pointer.setInside(!away)
-            if away, !holdsOpen { setOpen(false) }
+            if !away { pointer.setInside(true) }
         }
     }
 

@@ -33,6 +33,7 @@ final class ConfigStore: ObservableObject {
         var hiddenTabs: [String] = []
         var fullSizeDrawnNotch = false
         var openDelay: Double = 0.2
+        var closeDelay: Double = 0.35
 
         init() {}
 
@@ -51,6 +52,7 @@ final class ConfigStore: ObservableObject {
             hiddenTabs = try c.decodeIfPresent([String].self, forKey: .hiddenTabs) ?? d.hiddenTabs
             fullSizeDrawnNotch = try c.decodeIfPresent(Bool.self, forKey: .fullSizeDrawnNotch) ?? d.fullSizeDrawnNotch
             openDelay = try c.decodeIfPresent(Double.self, forKey: .openDelay) ?? d.openDelay
+            closeDelay = try c.decodeIfPresent(Double.self, forKey: .closeDelay) ?? d.closeDelay
         }
     }
 
@@ -66,9 +68,11 @@ final class ConfigStore: ObservableObject {
     @Published private(set) var fileBroken = false
 
     private var value: File
+    private let storageURL: URL
 
-    private init() {
-        if let data = try? Data(contentsOf: Self.file) {
+    init(file: URL = ConfigStore.file) {
+        storageURL = file
+        if let data = try? Data(contentsOf: file) {
             do {
                 value = try JSONDecoder().decode(File.self, from: data)
             } catch {
@@ -120,6 +124,14 @@ final class ConfigStore: ObservableObject {
 
     /// What the slider offers, and so all `openDelay` can be.
     static let openDelayRange: ClosedRange<Double> = 0.05...0.6
+
+    /// Seconds the panel stays open after the pointer leaves it.
+    var closeDelay: Double {
+        get { min(max(value.closeDelay, Self.closeDelayRange.lowerBound), Self.closeDelayRange.upperBound) }
+        set { value.closeDelay = newValue; persist() }
+    }
+
+    static let closeDelayRange: ClosedRange<Double> = 0.05...2.0
 
     /// Off switch for people who copy images all day and do not want them
     /// kept. Defaults to on: the feature is the reason the folder exists.
@@ -202,7 +214,7 @@ final class ConfigStore: ObservableObject {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .withoutEscapingSlashes]
         do {
-            try encoder.encode(file).write(to: Self.file, options: .atomic)
+            try encoder.encode(file).write(to: storageURL, options: .atomic)
         } catch {
             NSLog("Cyclop: cannot write config.json: \(error.localizedDescription)")
         }

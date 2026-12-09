@@ -31,12 +31,13 @@ that works is below.
 | **Clipboard** | The last 40 copies; a click puts an entry back on the clipboard |
 | **Snippets** | A hand-kept list of what you are tired of retyping: an address, a phone number, an email. Added with a button in the panel, removed with the cross on a card; a click puts the text on the clipboard. The same list lives in `~/Library/Application Support/Cyclop/snippets.json` and can be edited there instead |
 | **Calendar** | The next meeting a week ahead: how long until it starts and a button that joins the call — Zoom, Meet, Teams and others. The rest of the meetings as a list |
-| **Translate** | Type on the left, the translation appears on the right — by itself, offline, using macOS's own facilities. English goes to Russian, Russian to English; the direction comes from the script the text is written in. macOS does not preinstall language packs, so the first time you have to download one: System Settings → General → Language & Region → "Translation Languages…" |
-| **Currency** | An amount on one side, the other currency on the other; type into either. Rates are the one thing in Cyclop that comes over the network — a public table of daily rates, fetched once an hour, and only while the tab is on |
+| **Translate** | Text is sent to Google Translate over the internet. Russian goes to English, other detected languages to Russian; choose languages or swap them manually. No macOS language packs are needed |
+| **Currency** | An amount on one side, the other currency on the other; type into either. Daily rates are fetched over the network once an hour, and only while the tab is on |
 | **Teleprompter** | A script that scrolls under the camera at a speed you set. The notch is the one place on the screen a teleprompter belongs: reading happens right beside the lens, so on the recording the eyes stay on the camera instead of travelling to a window below it. The panel holds itself open while the text is moving — reading a script means not touching the trackpad |
 | **Notes** | Scratch, on the right rail of icons: jot something down, come back, delete it or carry it off through the clipboard. Hovering lands with the caret ready; blank notes sweep themselves out |
 
-The panel opens when the pointer reaches the notch and collapses when it leaves.
+The panel opens when the pointer reaches the notch and collapses after it leaves.
+Opening and closing delays can be adjusted independently in Settings.
 Tabs switch on hover as well — but only if the pointer has come to rest on the
 icon: one passing through switches nothing. During a file drag the panel opens by
 itself and goes straight to the shelf. The menu bar icon toggles the panel,
@@ -53,7 +54,7 @@ use it can take it off.
 
 ## Requirements
 
-- macOS 15 or newer (the Translate tab runs on Translation.framework)
+- macOS 15 or newer
 - Swift 6 toolchain (the full Xcode is not needed, Command Line Tools are enough)
 
 The app works on Macs without a notch too: the panel then treats a 180 × 24 pt
@@ -184,9 +185,8 @@ costs — eighteen notes on decisions the code does not show:
   what that needs: one Apple ID, Bluetooth and Wi-Fi on, Handoff enabled and the
   devices near each other. And it overwrites the clipboard on the Mac — what was
   overwritten stays in the Clipboard tab one click away.
-- macOS does not preinstall translation languages — the first time, the pack has
-  to be downloaded through System Settings; the panel says so and opens the right
-  screen.
+- Translation requires internet access and sends the entered text to Google.
+  The unofficial service interface may change or become unavailable.
 
 ## Layout
 
@@ -219,7 +219,7 @@ Sources/Cyclop
 │   ├── Support.swift          ~/Library/Application Support/Cyclop
 │   ├── DebouncedWrite.swift   writes to disk no more often than needed
 │   ├── NoteStore.swift        scratch notes: notes.json
-│   ├── Translator.swift       Translation.framework, direction by script
+│   ├── Translator.swift       online translation and language selection
 │   ├── CurrencyStore.swift    rates over the network, the one tab that has any
 │   ├── TeleprompterStore.swift the script and where reading it has got to
 │   ├── ScreenshotFolderWatcher.swift  screenshots saved to disk, onto the shelf
