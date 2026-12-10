@@ -2,21 +2,19 @@
 
 *English · [Русский](README.ru.md)*
 
+This is a customised fork of [Cyclop](https://github.com/akalikbergenov/cyclop).
+The `feature/wispr-screenshots` branch adds Wispr Flow history, a screenshot
+gallery, online translation and an adjustable panel close delay.
+
 The MacBook notch as a working tool. A native SwiftUI/AppKit app: invisible at
 rest, and on hover it unfolds downwards into a panel with a player, a shelf for
 files, clipboard history and your next meetings.
 
-[![build](https://github.com/akalikbergenov/cyclop/actions/workflows/build.yml/badge.svg)](https://github.com/akalikbergenov/cyclop/actions/workflows/build.yml)
-[![Buy Me a Coffee](https://img.shields.io/badge/buy%20me%20a%20coffee-%E2%98%95-FFDD00?style=flat-square&labelColor=000000)](https://buymeacoffee.com/akalikbergenov)
+![The original Cyclop panel](docs/panel.png)
 
-![The Cyclop panel](docs/panel.png)
-
-**[Download the latest version](https://github.com/akalikbergenov/cyclop/releases/latest)** —
-macOS 15 or newer. Signed and notarised, so it opens on the first try.
-
-```
-0.0 % CPU at rest  ·  ≈40 MB + 14 MB helper  ·  3.7 MB bundle  ·  nothing asked at launch
-```
+The screenshot shows the original interface; this fork has additional tabs and
+settings. To get this version, [build our branch](#building). The original
+project's releases may not contain these changes.
 
 The track in the screenshot is playing in a browser tab — Cyclop reads it from
 macOS itself, with no permissions and nothing to configure in the browser. How
@@ -29,6 +27,8 @@ that works is below.
 | **Music** | Artwork, track, artist, a scrubber that seeks, prev / play-pause / next. The source is **anything**: a player, a browser tab, any app macOS itself can see |
 | **Shelf** | Drag files into the notch and they stay there until needed; drag a card out and the file goes wherever it is dropped. A click selects a card, ⌘-click selects several, and then the whole group is dragged. A screenshot taken to the clipboard is saved as a file and lands here too — including one taken on an iPhone, if you copy it there |
 | **Clipboard** | The last 40 copies; a click puts an entry back on the clipboard |
+| **Wispr Flow** | The latest 30 unarchived dictations from Wispr Flow's local database. Click an entry to copy its text, or refresh the list |
+| **Screenshots** | Up to 40 recent screenshots from a chosen folder: click to copy, double-click to open, drag to another app, or show in Finder |
 | **Snippets** | A hand-kept list of what you are tired of retyping: an address, a phone number, an email. Added with a button in the panel, removed with the cross on a card; a click puts the text on the clipboard. The same list lives in `~/Library/Application Support/Cyclop/snippets.json` and can be edited there instead |
 | **Calendar** | The next meeting a week ahead: how long until it starts and a button that joins the call — Zoom, Meet, Teams and others. The rest of the meetings as a list |
 | **Translate** | Text is sent to Google Translate over the internet. Russian goes to English, other detected languages to Russian; choose languages or swap them manually. No macOS language packs are needed |
@@ -38,6 +38,7 @@ that works is below.
 
 The panel opens when the pointer reaches the notch and collapses after it leaves.
 Opening and closing delays can be adjusted independently in Settings.
+The close delay defaults to 350 ms and can be set from 50 ms to 2 seconds.
 Tabs switch on hover as well — but only if the pointer has come to rest on the
 icon: one passing through switches nothing. During a file drag the panel opens by
 itself and goes straight to the shelf. The menu bar icon toggles the panel,
@@ -63,7 +64,7 @@ area at the top centre of the screen as one.
 ## Building
 
 ```bash
-git clone https://github.com/akalikbergenov/cyclop.git
+git clone --branch feature/wispr-screenshots https://github.com/mikhailpopov6/cyclop.git
 cd cyclop
 ./Scripts/bundle.sh          # swift build + assemble the .app + ad-hoc sign
 open build/Cyclop.app
@@ -77,53 +78,15 @@ swift Scripts/make-icon.swift "$PWD/Resources/AppIcon.icns"
 
 ## Installation
 
-Open `Cyclop-<version>.dmg` and drag the app into Applications. It opens on
-the first try: since 0.8.0 the image is signed with a Developer ID and
-notarised by Apple, so there is nothing to allow and nothing to type.
+After building, the app is at `build/Cyclop.app`. Run it there or quit the old
+Cyclop and move the new app into Applications, replacing the previous copy. A
+local build is ad-hoc signed and not notarised; macOS may require approval in
+**System Settings → Privacy & Security** on first launch. Changing the app's
+signature may also cause macOS to request permissions again.
 
-Updating works the same way: open the new image and replace the app. Coming
-from a version before 0.8.0, macOS may ask for the calendar permission once
-more — the app's signature changed, and that is what the permission was tied
-to. The version is the first line of the menu bar menu.
-
-A build from source (`Scripts/bundle.sh`) is ad-hoc signed and is not
-notarised, so on any Mac but the one that built it the first launch goes
-through **System Settings → Privacy & Security → "Open Anyway"**. Releases do
-not have this step.
-
-Releases come often, and a star does not announce them — it is a bookmark, not a
-subscription. To hear about updates: the **Watch** button at the top right →
-**Custom** → tick **Releases**. Only releases will arrive, no issues or pushes.
-
-### Building the image yourself
-
-```bash
-./Scripts/dmg.sh
-```
-
-Puts `build/Cyclop-<version>.dmg` next to the app, with an `/Applications`
-shortcut inside. The version number comes from `Scripts/version`.
-
-### Cutting a release
-
-```bash
-./Scripts/release.sh
-```
-
-Builds the image, tags `v<version>` and creates a GitHub release with the `.dmg`
-attached. The notes are two parts: a few lines written by hand, kept in
-`docs/releases/<version>.md`, followed by the commit list GitHub assembles. The
-script refuses to run without the hand-written part — a list of commits answers
-"what changed in the code", while whoever arrives is asking "what does this give
-me", and no generator turns the first answer into the second.
-
-The number is written in **one place**, `Scripts/version`. From there it goes
-into the app's `Info.plist`, into the image name and into the tag, so they cannot
-drift apart. The script also refuses to run on a dirty tree, on unpushed commits,
-or when the tag already exists.
-
-Built images live on the [releases page](https://github.com/akalikbergenov/cyclop/releases) —
-that is the link to hand to people instead of a file.
+The original project's release is not a substitute for this branch: it may not
+include the features described here. To build a disk image locally, run
+`./Scripts/dmg.sh`; the image is saved in `build/`.
 
 ## Permissions
 
@@ -142,13 +105,11 @@ keys from reaching macOS while you wipe them. Same terms — an explicit press
 after an explanation — and switching the tab off in Settings means it is never
 asked for.
 
-Use neither tab and the app stays without permissions entirely. Nothing is asked
-for at launch in any case, and nothing needs configuring in the browser. The
-pointer position is read through `NSEvent.mouseLocation`, the clipboard through
-the public `NSPasteboard`, Now Playing through a helper (see below).
+For the screenshot gallery, select the folder in the system dialog. Reading
+Wispr Flow history also depends on macOS access to that app's local database.
 
-A file put on the shelf from Downloads, Documents or the Desktop is the one thing
-macOS asks about separately, and it asks when the shelf is opened, not at launch.
+A file put on the shelf from Downloads, Documents or the Desktop can also cause
+macOS to ask for access when the shelf is opened.
 Refusing breaks nothing: the card stays, just without a preview.
 
 The fallback path, if the main one ever stops working, would need more:
@@ -187,6 +148,10 @@ costs — eighteen notes on decisions the code does not show:
   overwritten stays in the Clipboard tab one click away.
 - Translation requires internet access and sends the entered text to Google.
   The unofficial service interface may change or become unavailable.
+- Wispr Flow must be installed. Cyclop reads its local database without changing
+  it; its undocumented format can change between Wispr versions.
+- The gallery does not move or delete the original screenshot files. Watching a
+  chosen folder also adds new images to the shelf.
 
 ## Layout
 
@@ -220,9 +185,11 @@ Sources/Cyclop
 │   ├── DebouncedWrite.swift   writes to disk no more often than needed
 │   ├── NoteStore.swift        scratch notes: notes.json
 │   ├── Translator.swift       online translation and language selection
-│   ├── CurrencyStore.swift    rates over the network, the one tab that has any
+│   ├── WisprDictationStore.swift  Wispr Flow history
+│   ├── CurrencyStore.swift    exchange rates over the network
 │   ├── TeleprompterStore.swift the script and where reading it has got to
 │   ├── ScreenshotFolderWatcher.swift  screenshots saved to disk, onto the shelf
+│   ├── ScreenshotGallery.swift screenshots from the selected folder
 │   └── CalendarStore.swift    EventKit: next meetings and the call link
 └── UI/                        NotchShape, tab panes, theme
 
@@ -232,10 +199,8 @@ Sources/CyclopMediaHelper
 
 ## Contributing
 
-The rules are short and live in [CONTRIBUTING.md](CONTRIBUTING.md): what gets
-taken, what does not, and what to check before sending. The main one is that
-the app works without macOS permissions and without the network, and a change
-that alters this is a separate conversation.
+The original project's contribution guide is [CONTRIBUTING.md](CONTRIBUTING.md).
+In this branch translation uses the network and sends text to Google.
 
 What the app reads, what it keeps and where, where it goes on the network —
 [SECURITY.md](SECURITY.md). The channel for vulnerabilities is there too:
@@ -243,8 +208,8 @@ private, no issue needed.
 
 ## Thanks
 
-The app is free — no subscriptions, no ads, no data collection — and will stay
-that way. If it turned out useful and you feel like supporting it:
+The original Cyclop is free. If you find it useful and would like to support
+its author:
 
 **[☕ Buy Me a Coffee](https://buymeacoffee.com/akalikbergenov)**
 
