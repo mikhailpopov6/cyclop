@@ -28,7 +28,7 @@ that works is below.
 | **Shelf** | Drag files into the notch and they stay there until needed; drag a card out and the file goes wherever it is dropped. A click selects a card, ⌘-click selects several, and then the whole group is dragged. A screenshot taken to the clipboard is saved as a file and lands here too — including one taken on an iPhone, if you copy it there |
 | **Clipboard** | The last 40 copies; a click puts an entry back on the clipboard |
 | **Wispr Flow** | The latest 30 unarchived dictations from Wispr Flow's local database. Click an entry to copy its text, or refresh the list |
-| **Screenshots** | Up to 40 recent screenshots from a chosen folder: click to copy, double-click to open, drag to another app, or show in Finder |
+| **Screenshots** | Up to 40 recent screenshots and screen recordings from a chosen folder: click to copy, double-click to open, drag to another app, or show in Finder |
 | **Snippets** | A hand-kept list of what you are tired of retyping: an address, a phone number, an email. Added with a button in the panel, removed with the cross on a card; a click puts the text on the clipboard. The same list lives in `~/Library/Application Support/Cyclop/snippets.json` and can be edited there instead |
 | **Calendar** | The next meeting a week ahead: how long until it starts and a button that joins the call — Zoom, Meet, Teams and others. The rest of the meetings as a list |
 | **Translate** | Text is sent to Google Translate over the internet. Russian goes to English, other detected languages to Russian; choose languages or swap them manually. No macOS language packs are needed |

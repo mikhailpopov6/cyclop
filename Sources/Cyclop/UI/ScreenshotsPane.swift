@@ -51,6 +51,14 @@ struct ScreenshotsPane: View {
                             VStack(spacing: 5) {
                                 Image(nsImage: item.icon).resizable().aspectRatio(contentMode: .fit)
                                     .frame(width: 90, height: 65)
+                                    .overlay(alignment: .bottomTrailing) {
+                                        if item.isVideo {
+                                            Image(systemName: "play.circle.fill")
+                                                .foregroundStyle(.white)
+                                                .shadow(radius: 3)
+                                                .padding(3)
+                                        }
+                                    }
                                 Text(item.url.lastPathComponent).font(.system(size: 9))
                                     .lineLimit(2).foregroundStyle(Theme.secondary)
                                     .frame(height: 24, alignment: .top)

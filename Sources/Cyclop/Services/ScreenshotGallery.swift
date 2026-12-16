@@ -11,6 +11,7 @@ final class ScreenshotGallery: ObservableObject {
         let url: URL
         var icon: NSImage
         var id: URL { url }
+        var isVideo: Bool { UTType(filenameExtension: url.pathExtension)?.conforms(to: .movie) == true }
     }
 
     @Published private(set) var items: [Item] = []
@@ -36,7 +37,7 @@ final class ScreenshotGallery: ObservableObject {
             switch result {
             case .success(let urls):
                 error = nil
-                items = urls.map { Item(url: $0, icon: NSWorkspace.shared.icon(for: .image)) }
+                items = urls.map { Item(url: $0, icon: NSWorkspace.shared.icon(for: UTType(filenameExtension: $0.pathExtension)?.conforms(to: .movie) == true ? .movie : .image)) }
                 for url in urls { loadThumbnail(url) }
             case .failure:
                 items = []
@@ -55,6 +56,12 @@ final class ScreenshotGallery: ObservableObject {
         }
     }
 
+    nonisolated static func isRecordingName(_ name: String) -> Bool {
+        ["Screen Recording", "Запись экрана"].contains {
+            name.range(of: $0, options: [.anchored, .caseInsensitive]) != nil
+        }
+    }
+
     nonisolated static func findScreenshots(in folder: URL, customPrefix: String) -> Result<[URL], Error> {
         do {
             let urls = try FileManager.default.contentsOfDirectory(
@@ -63,12 +70,16 @@ final class ScreenshotGallery: ObservableObject {
                 options: [.skipsHiddenFiles]
             )
             let matches: [(URL, Date)] = urls.compactMap { url in
-                guard let type = UTType(filenameExtension: url.pathExtension), type.conforms(to: .image),
+                guard let type = UTType(filenameExtension: url.pathExtension),
+                      type.conforms(to: .image) || type.conforms(to: .movie),
                       let values = try? url.resourceValues(forKeys: [.contentModificationDateKey, .isRegularFileKey]),
                       values.isRegularFile == true else { return nil }
                 let flagged = MDItemCreateWithURL(nil, url as CFURL)
                     .flatMap { MDItemCopyAttribute($0, "kMDItemIsScreenCapture" as CFString) } as? Bool ?? false
-                guard flagged || isScreenshotName(url.lastPathComponent, customPrefix: customPrefix) else { return nil }
+                let namedCapture = type.conforms(to: .image)
+                    ? isScreenshotName(url.lastPathComponent, customPrefix: customPrefix)
+                    : isRecordingName(url.lastPathComponent)
+                guard flagged || namedCapture else { return nil }
                 return (url, values.contentModificationDate ?? .distantPast)
             }
             return .success(matches.sorted { $0.1 > $1.1 }.prefix(40).map(\.0))
@@ -93,7 +104,7 @@ final class ScreenshotGallery: ObservableObject {
         pasteboard.clearContents()
         pasteboard.writeObjects([url as NSURL])
         pasteboard.setData(Data(), forType: .cyclopInternal)
-        if let type = UTType(filenameExtension: url.pathExtension),
+        if let type = UTType(filenameExtension: url.pathExtension), type.conforms(to: .image),
            let data = try? Data(contentsOf: url) {
             pasteboard.setData(data, forType: NSPasteboard.PasteboardType(type.identifier))
         }
